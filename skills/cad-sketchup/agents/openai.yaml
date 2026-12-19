@@ -1,0 +1,4 @@
+interface:
+  display_name: "CAD 制图与 SketchUp 建模"
+  short_description: "从文字、草图或现有图纸完成 CAD 出图、SU 建模、图模联动与返修验收"
+  default_prompt: "用 $cad-sketchup 根据我的资料完成 CAD 图和可编辑 SketchUp 彩模，复开检查后交付。"
