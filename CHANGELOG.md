@@ -1,10 +1,34 @@
-# v1.0.0
+# 更新记录
 
-根据[安装说明](docs/setup.md)选择版本。完整仓库包含安装器、环境检查、测试、示例 DXF 和 SketchUp 视口预览。单技能压缩包适合手动安装或上传到支持自定义技能的宿主。
+## 2.0.0
 
-- 新增参数化 12 座阅览室，DXF、JSON 与 SketchUp Ruby 共用尺寸。
-- 支持 Codex、Claude Code 和 MiniMax 项目目录安装。安装器默认不覆盖同名技能。
-- 通过 Windows、Python 3.12、ezdxf 1.4.5 和 SketchUp 2024 桌面版的本地示例验证。
-- 未实测其他大模型服务、跨平台桌面软件或复杂工程的自动交付。详见 [验证范围](README.md)。
+按实际制图、建模和返修经验重写。
 
-English instructions and limitations are in [README.en.md](README.en.md).
+**修正**
+
+- 示例图的尺寸数字原来只有 12.5 mm 高，按 1∶50 打印是 0.25 mm，看不见。现在打印高度为 3 mm。
+- 示例图的墙角原来有拼缝线，家具是散线。现在墙体合成外轮廓，家具用图块，图层有颜色区分，并加上房间名和面积。
+- `doctor.py` 原来找不到装在其他盘的 SketchUp 和 AutoCAD。现在会查系统安装记录。
+- `library.py` 缺少 ezdxf 时会留下半成品文件夹，导致再次运行报错。现在先检查再写文件。
+- SketchUp 示例的构件现在有标签和两个场景。
+
+**新增**
+
+- `cad_check.py`：盘点、量数、查图面疑点、比较两版、出预览。
+- `acad_convert.py`：用 AutoCAD 命令行互转 DWG 和 DXF 并审计。
+- `su_run.py`：后台运行 SketchUp，不覆盖文件，不关别人的窗口。
+- 资料核对与提问指南 `references/intake.md`。
+- 安装器 `--replace` 升级选项，旧版保留在 `skill-backups`。
+
+**改写**
+
+- SKILL.md 改成规矩、投入分档、流程和脚本表，细节放进 references。
+- 区分课程作业和毕业设计的投入，不再对所有任务套用同一套完整流程。
+
+**移除**
+
+- `plan.py`、`model.rb`、`room.json`。这个小样的标注点和检查值写死，改了门宽仍会标 900 并通过自检，用途也和阅览室示例重复。
+
+## 1.0.0
+
+首个版本：参数化阅览室示例，Codex、Claude Code、MiniMax 目录安装，示例 DXF 和预览图。

@@ -1,40 +1,43 @@
-# 首次试跑
+# 示例：12 座阅览室
 
-这是一个无客户资料的几何练习。复制整个 scripts 到空白测试目录，保持三个文件相邻。只试一条路径也可以。数据是毫米制的 [名称, x最小, y最小, z最小, x最大, y最大, z最大]，原点为西南角完成面，X 向东、Y 向北、Z 向上。
+用来确认环境能跑，也可以当新项目的起步模板。无客户资料，单位毫米，原点在西南角，X 向东，Y 向北。
 
-## CAD
+## 图纸
 
-在测试副本目录使用有 ezdxf 的 Python 3 环境。缺依赖且允许安装时可在项目虚拟环境执行以下命令。
-
-~~~text
-python -m pip install ezdxf==1.4.5
-python plan.py
+~~~shell
+python scripts/library.py demo --width 9000 --depth 6500 --door 1500
+python scripts/cad_check.py info demo/library.dxf
+python scripts/cad_check.py measure demo/library.dxf --block CHAIR
+python scripts/cad_check.py lint demo/library.dxf
+python scripts/cad_check.py preview demo/library.dxf demo/plan.png --width 1000
 ~~~
 
-脚本向当前目录写 room.dxf，已有同名文件会停止。复读预期为 6 个轮廓和 3 个尺寸。打开后缩放至全图，检查 1200 mm 高处的墙体剖切、南侧洞口与桌面投影。图中未配置门扇、图框和打印布局。
+范围：宽 8000–14000，进深 6000–10000，门洞 900–2000，整数。输出文件夹必须是新的。没有 ezdxf 时加 `--su-only`，只出 SketchUp 用的文件。
 
-## SketchUp
+应该看到：单位 mm，审计 0 错误，椅子 12、桌子 2、书架 2，尺寸 9000、6500、1500，`lint` 没有疑点。
 
-在带 Ruby 控制台的桌面版打开空白文件副本，确保没有默认人物、其他对象或正在编辑的组。将路径换成测试副本实际绝对路径，在 Ruby 控制台运行一行。
+有 AutoCAD 再跑：
 
-~~~ruby
-load 'C:/demo/scripts/model.rb'
+~~~shell
+python scripts/acad_convert.py demo/library.dxf demo/library.dwg
 ~~~
 
-成功后缩放全图，手动另存为新 SKP。Windows 自动化也可用独立空白副本启动，下面为 PowerShell 示例。先将三个变量设为实际完整路径。示例脚本保留窗口供另存，批处理另写保存和日志步骤。
+## 模型
 
-~~~powershell
-Start-Process -FilePath $exe -ArgumentList ('"{0}" -RubyStartup "{1}"' -f $blankCopy,$rubyScript)
+Windows 桌面版，先确认没有开着的 SketchUp。种子路径从 `doctor.py --json` 的 `seed_templates` 里选一个。
+
+~~~shell
+python scripts/su_run.py "种子.skp" --empty --script demo/library.rb --save demo/room.skp --images demo/views
+python scripts/su_run.py demo/room.skp --report demo/room.json
 ~~~
 
-重开 SKP，检查 10 个实体组、外包 6000 × 4000 mm、墙顶 3000 mm、楼板底 −120 mm、门洞宽 900 mm 高 2100 mm、桌高 750 mm。俯视切至 1200 mm 与 DXF 比较。门上过梁位于剖切线上方。
+应该看到：顶层 31 个组件，椅子 12 把同一定义，外包 9000 × 6500，高度从 −150 到 3300，两个场景。南门过梁底在 2200。
 
-## 迁移到正式项目
+也可以手动：新建空白模型，删掉默认人物，在 Ruby 控制台执行 `library.py` 打印的 `load` 命令，再另存。模型不是空的时脚本会停下，别为了通过去清空正在用的文件。
 
-保留小样不动，在项目副本中替换数据。平面尺寸点、剖切规则、检查期望、构件名称和材质逻辑均针对本例，修改平面时一起改。曲墙、门窗、组件和多层场景需按工单另写生成逻辑。已有 SKP 用定向修改脚本，别移除小样的空模型保护。
+## 改成自己的项目
 
-## 参数化案例 · 12 座阅览室
-
-在项目工作目录运行 python "<技能目录>/scripts/library.py" demo --width 9000 --depth 6500 --door 1500。使用新目录名，传入整数毫米。宽 8000–14000、进深 6000–10000、门洞宽 900–2000 是本示例支持的参数范围。缺 ezdxf 且只要建模脚本时可用 --su-only。脚本生成 library.json、library.rb 及可选的 library.dxf，并打印 Ruby 加载命令。移动文件后更新路径。
-
-检查生成的 Ruby 脚本，在空白 SketchUp 模型的 Ruby 控制台执行该命令，按项目要求另存 SKP。复开后核 31 个顶层实例、12 把同定义座椅、2 张桌子、2 组书架、2 片玻璃。量南侧居中门洞的宽和高度 2200，桌高 750、顶标高 3300，外包长宽与 CAD 尺寸对应。组内抽查椅背朝外。只改一把椅子前先使其唯一。示例省略门扇、窗框和顶棚，保留室内可见性。实际项目须按委托另行深化。
+- 在项目文件夹里复制一份 `library.py` 和 `library.rb` 再改，不改技能目录里的。
+- `layout()` 放坐标数据，`draw()` 画图，`library.rb` 建模。改平面时三处一起想：数据改了，标注点和检查值也要跟着走。
+- `union()` 能把相接的矩形墙合成一个外轮廓，可以直接搬走用。斜墙和弧墙要另写。
+- 示例没有门扇、窗框、顶棚和图框，正式图要补。

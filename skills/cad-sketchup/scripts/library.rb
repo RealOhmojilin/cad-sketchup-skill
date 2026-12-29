@@ -22,6 +22,8 @@ module CadSketchupReadingRoom
       glass = m.materials.add('Library window')
       glass.color = '#85BDCA'
       glass.alpha = 0.35
+      tags = {'Floor'=>'A-Floor','Wall'=>'A-Wall','Lintel'=>'A-Wall','Glass'=>'A-Glass',
+              'Shelf'=>'I-Furniture','Table'=>'I-Furniture','Chair'=>'I-Furniture'}
       defs = {}
       data.fetch('items').each_with_index do |(kind,x,y,z,w,d,h,angle), index|
         raise 'Invalid size' unless [w,d,h].min.positive?
@@ -48,8 +50,21 @@ module CadSketchupReadingRoom
         turn = Geom::Transformation.rotation([(w/2.0).mm,(d/2.0).mm,0],Z_AXIS,angle.degrees)
         inst = m.entities.add_instance(defn,tr*turn)
         inst.name = "#{kind}-#{index+1}"
+        inst.layer = m.layers.add(tags.fetch(kind)) # geometry inside stays Untagged
       end
-      m.active_view.zoom_extents
+      m.shadow_info['UseSunForAllShading'] = true
+      m.shadow_info['Light'] = 36
+      m.shadow_info['Dark'] = 73
+      wide, deep = data['width'].mm, data['depth'].mm
+      centre = Geom::Point3d.new(wide/2, deep/2, 0)
+      eye = Geom::Point3d.new(wide/2, -wide*0.45, wide*1.3)
+      m.active_view.camera = Sketchup::Camera.new(eye, centre, Z_AXIS, true, 45.0)
+      # No zoom_extents here: in a hidden window it frames the wrong area.
+      m.pages.add('Overview')
+      eye = Geom::Point3d.new(wide/2, 300.mm, 1600.mm)
+      m.active_view.camera = Sketchup::Camera.new(eye, Geom::Point3d.new(wide/2, deep, 1200.mm), Z_AXIS, true, 60.0)
+      m.pages.add('Entrance')
+      m.pages.selected_page = m.pages['Overview']
       m.commit_operation
     rescue StandardError
       m.abort_operation
